@@ -1,0 +1,142 @@
+--// AUTO CLICK ROUND BUTTON – LocalScript
+
+local player = game.Players.LocalPlayer
+local UIS = game:GetService("UserInputService")
+local VirtualInput = game:GetService("VirtualInputManager")
+
+local gui = Instance.new("ScreenGui", player:WaitForChild("PlayerGui"))
+gui.Name = "AutoClickRound"
+gui.ResetOnSpawn = false
+
+------------------------------------------------------------
+-- UI FRAME
+------------------------------------------------------------
+local frame = Instance.new("Frame", gui)
+frame.Size = UDim2.new(0, 220, 0, 130)
+frame.Position = UDim2.new(0, 30, 0, 200)
+frame.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+frame.Active = true
+frame.Draggable = true
+Instance.new("UICorner", frame)
+
+local title = Instance.new("TextLabel", frame)
+title.Size = UDim2.new(1, 0, 0, 30)
+title.Text = "AUTO CLICK"
+title.BackgroundTransparency = 1
+title.TextColor3 = Color3.new(1, 1, 1)
+title.Font = Enum.Font.GothamBold
+title.TextSize = 18
+
+------------------------------------------------------------
+-- Delay Box (REAL-TIME)
+------------------------------------------------------------
+local delayBox = Instance.new("TextBox", frame)
+delayBox.Size = UDim2.new(0, 190, 0, 30)
+delayBox.Position = UDim2.new(0, 15, 0, 40)
+delayBox.Text = "50"
+delayBox.PlaceholderText = "Delay (ms)"
+delayBox.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+delayBox.TextColor3 = Color3.new(1, 1, 1)
+delayBox.Font = Enum.Font.Gotham
+delayBox.TextSize = 16
+Instance.new("UICorner", delayBox)
+
+------------------------------------------------------------
+-- Toggle Button
+------------------------------------------------------------
+local toggle = Instance.new("TextButton", frame)
+toggle.Size = UDim2.new(0, 190, 0, 30)
+toggle.Position = UDim2.new(0, 15, 0, 80)
+toggle.Text = "Auto Click: OFF"
+toggle.BackgroundColor3 = Color3.fromRGB(150, 50, 50)
+toggle.TextColor3 = Color3.new(1, 1, 1)
+toggle.Font = Enum.Font.GothamBold
+toggle.TextSize = 16
+Instance.new("UICorner", toggle)
+
+------------------------------------------------------------
+-- ROUND TARGET BUTTON (NOW CLICKABLE)
+------------------------------------------------------------
+local target = Instance.new("TextButton", gui)
+target.Size = UDim2.new(0, 60, 0, 60)
+target.Position = UDim2.new(0.6, 0, 0.4, 0)
+target.Text = ""
+target.BackgroundColor3 = Color3.fromRGB(80, 80, 255)
+target.TextColor3 = Color3.new(1, 1, 1)
+
+local corner = Instance.new("UICorner", target)
+corner.CornerRadius = UDim.new(1, 0)   -- CIRCLE SHAPE
+
+------------------------------------------------------------
+-- DRAG SYSTEM (SMOOTH)
+------------------------------------------------------------
+local dragging = false
+local dragStart, startPos
+
+target.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 then
+		dragging = true
+		dragStart = input.Position
+		startPos = target.Position
+	end
+end)
+
+target.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 then
+		dragging = false
+	end
+end)
+
+UIS.InputChanged:Connect(function(input)
+	if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
+		local delta = input.Position - dragStart
+		target.Position = UDim2.new(
+			startPos.X.Scale,
+			startPos.X.Offset + delta.X,
+			startPos.Y.Scale,
+			startPos.Y.Offset + delta.Y
+		)
+	end
+end)
+
+------------------------------------------------------------
+-- TARGET CLICK EVENT (NOW WORKS)
+------------------------------------------------------------
+target.MouseButton1Click:Connect(function()
+	print("TARGET BUTTON DITEKAN!")
+end)
+
+------------------------------------------------------------
+-- AUTO CLICK SYSTEM
+------------------------------------------------------------
+local running = false
+
+toggle.MouseButton1Click:Connect(function()
+	running = not running
+	if running then
+		toggle.Text = "Auto Click: ON"
+		toggle.BackgroundColor3 = Color3.fromRGB(50, 150, 50)
+	else
+		toggle.Text = "Auto Click: OFF"
+		toggle.BackgroundColor3 = Color3.fromRGB(150, 50, 50)
+	end
+end)
+
+task.spawn(function()
+	while true do
+		local ms = tonumber(delayBox.Text) or 50
+		task.wait(ms / 1000)
+
+		if running then
+			local pos = target.AbsolutePosition
+			local size = target.AbsoluteSize
+			local cx = pos.X + size.X / 2
+			local cy = pos.Y + size.Y / 2
+
+			pcall(function()
+				VirtualInput:SendMouseButtonEvent(cx, cy, 0, true, game, 1)
+				VirtualInput:SendMouseButtonEvent(cx, cy, 0, false, game, 1)
+			end)
+		end
+	end
+end)
